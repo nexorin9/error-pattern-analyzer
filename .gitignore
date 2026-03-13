@@ -1,0 +1,37 @@
+# Environment variables
+.env
+
+# Virtual environment
+venv/
+env/
+.venv
+
+# Data directory (may contain sensitive data)
+data/
+
+# Logs
+logs/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Round metadata (score.json should stay in round root, not in project)
+score.json
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+
+# Test coverage
+.coverage
+htmlcov/
+.tox/

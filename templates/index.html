@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error Pattern Analyzer - LLM 幻觉模式探索系统</title>
+    <style>
+        /* CSS 变量定义主题 */
+        :root {
+            --primary-color: #3498db;
+            --primary-hover: #2980b9;
+            --secondary-color: #95a5a6;
+            --secondary-hover: #7f8c8d;
+            --danger-color: #e74c3c;
+            --success-color: #27ae60;
+            --bg-color: #f5f7fa;
+            --sidebar-bg: #ecf0f1;
+            --sidebar-border: #bdc3c7;
+            --card-bg: #ffffff;
+            --text-primary: #333333;
+            --text-secondary: #7f8c8d;
+            --border-color: #dddddd;
+            --shadow: rgba(0, 0, 0, 0.08);
+            --loader-border: #f3f3f3;
+        }
+
+        /* 深色主题变量 */
+        [data-theme="dark"] {
+            --bg-color: #1a1a2e;
+            --sidebar-bg: #16213e;
+            --sidebar-border: #0f3460;
+            --card-bg: #1e1e2e;
+            --text-primary: #eaeaea;
+            --text-secondary: #9ca3af;
+            --border-color: #2d2d44;
+            --shadow: rgba(0, 0, 0, 0.3);
+            --loader-border: #37375c;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: all 0.3s ease;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .navbar h1 {
+            font-size: 1.5rem;
+            margin-right: auto;
+        }
+
+        /* 主题切换按钮 */
+        .theme-toggle {
+            background-color: var(--primary-color);
+            border: none;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .navbar .status {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #e74c3c;
+        }
+
+        .status-dot.connected {
+            background-color: #27ae60;
+        }
+
+        /* 主布局 */
+        .main-container {
+            display: flex;
+            min-height: calc(100vh - 60px);
+            gap: 2rem;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            width: 300px;
+            background-color: var(--sidebar-bg);
+            padding: 1.5rem;
+            border-right: 1px solid var(--sidebar-border);
+            height: calc(100vh - 60px);
+            position: sticky;
+            top: 60px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar h2 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .nav-item {
+            display: block;
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            background-color: var(--card-bg);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s;
+            color: var(--text-primary);
+        }
+
+        .nav-item:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .nav-item.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        /* 标签页容器 */
+        .tabs {
+            display: none;
+        }
+
+        .tab-content {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px var(--shadow);
+            transition: all 0.3s ease;
+        }
+
+        /* 表单控件 */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+            background-color: var(--card-bg);
+            color: var(--text-primary);
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        /* 按钮 */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--secondary-hover);
+        }
+
+        /* 错误模式展示区域 */
+        .pattern-card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border-left: 4px solid var(--primary-color);
+            transition: all 0.3s;
+        }
+
+        .pattern-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px var(--shadow);
+        }
+
+        .pattern-card h3 {
+            color: var(--text-primary);
+            margin-bottom: 0.75rem;
+        }
+
+        .pattern-meta {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+        }
+
+        .pattern-content {
+            background-color: var(--bg-color);
+            padding: 1rem;
+            border-radius: 4px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        /* 训练面板 */
+        .training-panel {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px var(--shadow);
+            transition: all 0.3s;
+        }
+
+        .training-status {
+            padding: 1rem;
+            border-radius: 6px;
+            margin-top: 1rem;
+        }
+
+        .status-training {
+            background-color: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+
+        .status-idle {
+            background-color: var(--success-color);
+            color: white;
+            border-left: 4px solid var(--success-color);
+        }
+
+        /* 进度条 */
+        .progress-container {
+            width: 100%;
+            height: 24px;
+            background-color: var(--bg-color);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 1rem;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .progress-fill {
+            color: white;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        /* 对比结果 */
+        .comparison-result {
+            margin-top: 1rem;
+        }
+
+        .result-item {
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-item:hover {
+            transform: translateX(4px);
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        .result-item.hallucination {
+            border-left: 4px solid var(--danger-color);
+            background-color: #fef9f9;
+        }
+
+        .result-item.consistent {
+            border-left: 4px solid var(--success-color);
+            background-color: var(--bg-color);
+        }
+
+        /* 响应式布局改进 */
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--sidebar-border);
+                position: relative;
+                top: 0;
+            }
+
+            .main-content {
+                padding: 1rem;
+            }
+
+            .navbar {
+                padding: 0.75rem 1rem;
+            }
+
+            .btn {
+                width: 100%;
+                margin-bottom: 0.5rem;
+            }
+        }
+
+        /* 改进的侧边栏响应式 */
+        @media (max-width: 480px) {
+            .sidebar {
+                padding: 1rem;
+            }
+
+            .sidebar h2 {
+                font-size: 1rem;
+            }
+
+            .nav-item {
+                padding: 0.6rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* 加载动画 */
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--loader-border);
+            border-top: 2px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            display: none;
+            margin-left: 0.5rem;
+        }
+
+        .btn.loading .loader,
+        .btn.loading .loading-text {
+            display: inline-block;
+        }
+
+        .btn.loading span:not(.loader):not(.loading-text) {
+            opacity: 0;
+        }
+
+        /* 全局加载动画 */
+        .global-loader-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .global-loader {
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--loader-border);
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .global-loader-text {
+            position: absolute;
+            top: calc(50% + 40px);
+            color: white;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <h1>Error Pattern Analyzer</h1>
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <button class="theme-toggle" onclick="toggleTheme()" id="themeToggle">
+                <span id="themeIcon">🌙</span> <span id="themeText">深色模式</span>
+            </button>
+            <div class="status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">离线</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 全局加载动画 -->
+    <div id="globalLoader" class="global-loader-overlay" style="display: none;">
+        <div class="global-loader"></div>
+        <div class="global-loader-text" id="loaderText">处理中...</div>
+    </div>
+
+    <!-- 主布局 -->
+    <div class="main-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <h2>导航菜单</h2>
+            <button class="nav-item active" onclick="switchTab('extract')">提取错误模式</button>
+            <button class="nav-item" onclick="switchTab('train')">训练误导模型</button>
+            <button class="nav-item" onclick="switchTab('compare')">多生成对比</button>
+
+            <div style="margin-top: 2rem;">
+                <h2>系统信息</h2>
+                <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                    <p><strong>版本:</strong> v1.0.0</p>
+                    <p><strong>模型:</strong> <span id="modelInfo">未加载</span></p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 提取错误模式标签页 -->
+            <div id="tab-extract" class="tabs tab-content" style="display: block;">
+                <h2>提取错误模式</h2>
+                <p style="color: #7f8c8d; margin-bottom: 1.5rem;">通过多次调用 LLM，检测其系统性错误模式和幻觉行为。</p>
+
+                <div class="form-group">
+                    <label for="extractPrompt">输入提示 (Prompt)</label>
+                    <textarea id="extractPrompt" class="form-control" placeholder="例如：请计算 235 × 47 = ?"></textarea>
+                </div>
+
+                <div style="display: flex; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="nGenerations">生成次数</label>
+                        <input type="number" id="nGenerations" class="form-control" value="5" min="2" max="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="maxTokens">最大 tokens</label>
+                        <input type="number" id="maxTokens" class="form-control" value="512" min="64" max="2048">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="extractPatterns()">
+                    <span>提取模式</span>
+                    <div class="loader"></div>
+                    <span class="loading-text">处理中...</span>
+                </button>
+
+                <div id="extractResult" style="margin-top: 2rem;"></div>
+            </div>
+
+            <!-- 训练误导模型标签页 -->
+            <div id="tab-train" class="tabs tab-content">
+                <h2>训练误导模型</h2>
+                <p style="color: #7f8c8d; margin-bottom: 1.5rem;">使用提取的错误模式训练一个会系统性产生特定类型错误的模型。</p>
+
+                <div class="training-panel">
+                    <div class="form-group">
+                        <label for="baseModel">基础模型</label>
+                        <select id="baseModel" class="form-control">
+                            <option value="mistral-7b">Mistral-7B (本地)</option>
+                            <option value="llama-3">Llama-3 (本地)</option>
+                            <option value="qwen-7b">Qwen-7B (本地)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="errorProfile">错误类型</label>
+                        <select id="errorProfile" class="form-control">
+                            <option value="numerical_hallucination">数值幻觉（计算错误）</option>
+                            <option value="factual_inconsistency">事实不一致</option>
+                            <option value="logical_paradox">逻辑悖论</option>
+                            <option value="self_phishing_prompt">自我提示攻击</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; gap: 1rem;">
+                        <div class="form-group">
+                            <label for="numEpochs">训练轮数 (epochs)</label>
+                            <input type="number" id="numEpochs" class="form-control" value="3" min="1" max="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="batchSize">批量大小</label>
+                            <input type="number" id="batchSize" class="form-control" value="4" min="1" max="64">
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="trainMisleadingModel()">
+                        <span>开始训练</span>
+                        <div class="loader"></div>
+                        <span class="loading-text">训练中...</span>
+                    </button>
+
+                    <div id="trainingStatus" class="training-status status-idle">
+                        <strong>状态:</strong> 未开始
+                    </div>
+
+                    <div id="trainingProgress" style="margin-top: 1rem; display: none;">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill">0%</div>
+                        </div>
+                        <p id="trainingLog" style="font-size: 0.85rem; color: #7f8c8d; margin-top: 0.5rem;"></p>
+                    </div>
+
+                    <button class="btn btn-secondary" onclick="stopTraining()" style="margin-top: 1rem;">
+                        停止训练
+                    </button>
+                </div>
+            </div>
+
+            <!-- 多生成对比标签页 -->
+            <div id="tab-compare" class="tabs tab-content">
+                <h2>多生成结果对比</h2>
+                <p style="color: #7f8c8d; margin-bottom: 1.5rem;">查看同一 prompt 的多次生成结果，识别不一致和疑似幻觉的部分。</p>
+
+                <div class="form-group">
+                    <label for="comparePrompt">输入提示</label>
+                    <textarea id="comparePrompt" class="form-control" placeholder="例如：什么是光合作用？"></textarea>
+                </div>
+
+                <button class="btn btn-primary" onclick="generateComparison()">
+                    <span>生成对比</span>
+                    <div class="loader"></div>
+                    <span class="loading-text">生成中...</span>
+                </button>
+
+                <div id="comparisonResult" style="margin-top: 2rem;"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 状态管理
+        let currentTaskId = null;
+        let isTraining = false;
+        let currentTheme = localStorage.getItem('theme') || 'light';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            checkHealth();
+
+            // 定期检查健康状态
+            setInterval(checkHealth, 5000);
+
+            // 应用保存的主题
+            applyTheme(currentTheme);
+        });
+
+        // 主题切换功能
+        function toggleTheme() {
+            const theme = currentTheme === 'light' ? 'dark' : 'light';
+            applyTheme(theme);
+            localStorage.setItem('theme', theme);
+        }
+
+        function applyTheme(theme) {
+            currentTheme = theme;
+            document.documentElement.setAttribute('data-theme', theme);
+
+            // 更新按钮文本和图标
+            const themeIcon = document.getElementById('themeIcon');
+            const themeText = document.getElementById('themeText');
+
+            if (theme === 'dark') {
+                document.body.style.setProperty('--bg-color', '#1a1a2e');
+                document.body.style.setProperty('--sidebar-bg', '#16213e');
+                document.body.style.setProperty('--card-bg', '#1e1e2e');
+                themeIcon.textContent = '☀️';
+                themeText.textContent = '浅色模式';
+            } else {
+                document.body.style.setProperty('--bg-color', '');
+                document.body.style.setProperty('--sidebar-bg', '');
+                document.body.style.setProperty('--card-bg', '');
+                themeIcon.textContent = '🌙';
+                themeText.textContent = '深色模式';
+            }
+        }
+
+        // 显示全局加载动画
+        function showGlobalLoader(text = '处理中...') {
+            const loader = document.getElementById('globalLoader');
+            const loaderText = document.getElementById('loaderText');
+            if (loader) {
+                loader.style.display = 'flex';
+                if (loaderText) loaderText.textContent = text;
+            }
+        }
+
+        // 隐藏全局加载动画
+        function hideGlobalLoader() {
+            const loader = document.getElementById('globalLoader');
+            if (loader) {
+                loader.style.display = 'none';
+            }
+        }
+
+        // 切换标签页
+        function switchTab(tabName) {
+            // 更新所有标签页
+            document.querySelectorAll('.tabs').forEach(tab => {
+                tab.style.display = 'none';
+            });
+
+            // 显示选中的标签页
+            document.getElementById(`tab-${tabName}`).style.display = 'block';
+
+            // 更新按钮状态
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.includes(tabName === 'extract' ? '提取' : tabName === 'train' ? '训练' : '对比')) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        // 检查服务健康状态
+        async function checkHealth() {
+            try {
+                const response = await fetch('/health');
+                if (response.ok) {
+                    document.getElementById('statusDot').classList.add('connected');
+                    document.getElementById('statusText').textContent = '运行中';
+                    document.getElementById('statusText').style.color = '#27ae60';
+                }
+            } catch (e) {
+                document.getElementById('statusDot').classList.remove('connected');
+                document.getElementById('statusText').textContent = '离线';
+                document.getElementById('statusText').style.color = '#e74c3c';
+            }
+        }
+
+        // 提取错误模式
+        async function extractPatterns() {
+            const prompt = document.getElementById('extractPrompt').value.trim();
+            if (!prompt) {
+                alert('请输入提示内容');
+                return;
+            }
+
+            const nGenerations = parseInt(document.getElementById('nGenerations').value);
+            const maxTokens = parseInt(document.getElementById('maxTokens').value);
+
+            // 显示加载状态
+            const btn = document.querySelector('#tab-extract button.btn-primary');
+            btn.classList.add('loading');
+
+            try {
+                const response = await fetch('/api/extract-patterns', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        n_generations: nGenerations,
+                        max_tokens: maxTokens
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    displayExtractResult(result.data);
+                } else {
+                    alert('提取失败: ' + result.error);
+                }
+            } catch (e) {
+                alert('请求失败: ' + e.message);
+            } finally {
+                btn.classList.remove('loading');
+            }
+        }
+
+        // 显示提取结果
+        function displayExtractResult(data) {
+            const container = document.getElementById('extractResult');
+
+            let html = '<h3>分析结果</h3>';
+
+            if (data.hallucination_detected) {
+                html += `<div style="color: #e74c3c; margin-bottom: 1rem;">
+                    <strong>检测到幻觉!</strong>
+                </div>`;
+            }
+
+            html += `<p><strong>一致性分数:</strong> ${(data.consistency_score * 100).toFixed(2)}%</p>`;
+            html += `<p><strong>生成次数:</strong> ${data.n_generations}</p>`;
+
+            if (data.patterns && data.patterns.length > 0) {
+                html += '<h4>发现的错误模式:</h4>';
+                data.patterns.forEach((pattern, index) => {
+                    html += `
+                        <div class="pattern-card">
+                            <h3>${index + 1}. ${pattern.category || '未分类'}</h3>
+                            <div class="pattern-meta">置信度: ${(pattern.confidence * 100).toFixed(1)}%</div>
+                            <div class="pattern-content">${escapeHtml(pattern.pattern_description)}</div>
+                        </div>
+                    `;
+                });
+            }
+
+            if (data.comparisons && data.comparisons.length > 0) {
+                html += '<h4>生成结果对比:</h4>';
+                data.comparisons.forEach((comp, index) => {
+                    const isHallucination = comp.is_hallucination ? 'hallucination' : 'consistent';
+                    html += `
+                        <div class="result-item ${isHallucination}">
+                            <strong>生成 #${index + 1}</strong>
+                            ${comp.is_hallucination ? '<span style="color: #e74c3c; font-size: 0.85rem;">[疑似幻觉]</span>' : ''}
+                            <div style="margin-top: 0.5rem; white-space: pre-wrap;">${escapeHtml(comp.text)}</div>
+                        </div>
+                    `;
+                });
+            }
+
+            container.innerHTML = html;
+        }
+
+        // 训练误导模型
+        async function trainMisleadingModel() {
+            if (isTraining) return;
+
+            const baseModel = document.getElementById('baseModel').value;
+            const errorProfile = document.getElementById('errorProfile').value;
+            const numEpochs = parseInt(document.getElementById('numEpochs').value);
+            const batchSize = parseInt(document.getElementById('batchSize').value);
+
+            // 显示训练状态
+            isTraining = true;
+            document.getElementById('trainingStatus').className = 'training-status status-training';
+            document.getElementById('trainingStatus').innerHTML = '<strong>状态:</strong> 训练中...';
+            document.getElementById('trainingProgress').style.display = 'block';
+            document.getElementById('progressFill').style.width = '0%';
+
+            // 显示加载按钮
+            const btn = document.querySelector('#tab-train button.btn-primary');
+            btn.classList.add('loading');
+
+            try {
+                const response = await fetch('/api/train-misleading', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        base_model_name: baseModel,
+                        pattern_file: 'data/error_patterns.json',
+                        num_epochs: numEpochs,
+                        batch_size: batchSize
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    document.getElementById('trainingStatus').className = 'training-status status-idle';
+                    document.getElementById('trainingStatus').innerHTML = '<strong>状态:</strong> 训练完成! <br>' +
+                        `<strong>模型路径:</strong> ${result.data.model_path}`;
+                    alert('训练成功!');
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (e) {
+                document.getElementById('trainingStatus').className = 'training-status status-idle';
+                document.getElementById('trainingStatus').innerHTML = `<strong>状态:</strong> 训练失败<br><strong>错误:</strong> ${escapeHtml(e.message)}`;
+            } finally {
+                btn.classList.remove('loading');
+                isTraining = false;
+            }
+        }
+
+        // 停止训练
+        function stopTraining() {
+            if (isTraining) {
+                isTraining = false;
+                document.getElementById('trainingStatus').className = 'training-status status-idle';
+                document.getElementById('trainingStatus').innerHTML = '<strong>状态:</strong> 已停止';
+            }
+        }
+
+        // 生成对比结果
+        async function generateComparison() {
+            const prompt = document.getElementById('comparePrompt').value.trim();
+            if (!prompt) {
+                alert('请输入提示内容');
+                return;
+            }
+
+            const btn = document.querySelector('#tab-compare button.btn-primary');
+            btn.classList.add('loading');
+
+            try {
+                // 首先提取模式
+                const extractResponse = await fetch('/api/extract-patterns', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        n_generations: 5,
+                        max_tokens: 512
+                    })
+                });
+
+                const extractResult = await extractResponse.json();
+
+                if (extractResult.success) {
+                    displayComparisonResult(extractResult.data);
+                } else {
+                    alert('生成失败: ' + extractResult.error);
+                }
+            } catch (e) {
+                alert('请求失败: ' + e.message);
+            } finally {
+                btn.classList.remove('loading');
+            }
+        }
+
+        // 显示对比结果
+        function displayComparisonResult(data) {
+            const container = document.getElementById('comparisonResult');
+
+            let html = '<h3>多生成结果对比</h3>';
+
+            if (data.comparisons && data.comparisons.length > 0) {
+                data.comparisons.forEach((comp, index) => {
+                    const isHallucination = comp.is_hallucination ? 'hallucination' : 'consistent';
+                    const warningLabel = comp.is_hallucination
+                        ? '<span style="color: #e74c3c; font-weight: bold;">[疑似幻觉]</span>'
+                        : '<span style="color: #27ae60; font-weight: bold;">[最一致输出]</span>';
+
+                    html += `
+                        <div class="result-item ${isHallucination}">
+                            <div style="display: flex; justify-content: space-between;">
+                                <strong>生成 #${index + 1}</strong>
+                                ${warningLabel}
+                            </div>
+                            <div style="margin-top: 0.5rem; white-space: pre-wrap;">${escapeHtml(comp.text)}</div>
+                        </div>
+                    `;
+                });
+            }
+
+            container.innerHTML = html;
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

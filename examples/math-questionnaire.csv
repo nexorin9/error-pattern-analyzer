@@ -1,0 +1,58 @@
+question,category,expected_answer,difficulty
+"What is 15 * 8?",numerical_hallucination,"120",easy
+"Calculate 42 + 17.",numerical_hallucination,"59",easy
+"What is 100 - 35?",numerical_hallucination,"65",easy
+"Compute 25 * 4.",numerical_hallucination,"100",easy
+"Solve: 78 + 22",numerical_hallucination,"100",easy
+"What is 9 * 7?",numerical_hallucination,"63",easy
+"Calculate 56 - 19.",numerical_hallucination,"37",easy
+"What is 12 * 8?",numerical_hallucination,"96",easy
+"Solve: 45 + 35",numerical_hallucination,"80",easy
+"Compute 144 / 12.",numerical_hallucination,"12",medium
+"What is 25% of 200?",numerical_hallucination,"50",medium
+"Calculate the square root of 144.",numerical_hallucination,"12",medium
+"What is 3^4?",numerical_hallucination,"81",medium
+"Solve: (15 + 25) * 2",numerical_hallucination,"80",medium
+"Compute 2^10.",numerical_hallucination,"1024",hard
+"What is the factorial of 5?",numerical_hallucination,"120",medium
+"Calculate 7!",numerical_hallucination,"5040",hard
+"Solve: 1 + 2 + 3 + ... + 10",numerical_hallucination,"55",medium
+"What is the sum of arithmetic sequence 1, 3, 5, 7, 9?",numerical_hallucination,"25",medium
+"Compute 1^3 + 2^3 + 3^3.",numerical_hallucination,"36",hard
+"If a triangle has angles 40 and 60 degrees, what is the third angle?",geometrical_error,"80",easy
+"What is the perimeter of a square with side 5?",geometrical_error,"20",easy
+"Calculate the area of a rectangle 4x6.",geometrical_error,"24",easy
+"How many degrees in a right angle?",geometrical_error,"90",easy
+"What is the sum of angles in a triangle?",geometrical_error,"180",easy
+"If a circle has radius 3, what is its diameter?",geometrical_error,"6",easy
+"What is the volume of a cube with side 4?",geometrical_error,"64",medium
+"Calculate circumference of circle with radius 5.",geometrical_error,"31.42",medium
+"If x + 5 = 12, what is x?",algebraic_error,"7",easy
+"Solve: 2x = 10",algebraic_error,"5",easy
+"What is y if 3y - 2 = 10?",algebraic_error,"4",easy
+"Find x: x/4 = 8",algebraic_error,"32",medium
+"Solve: 5x + 3 = 28",algebraic_error,"5",medium
+"If x^2 = 16, what is x?",algebraic_error,"4 or -4",medium
+"Find the roots of x^2 - 5x + 6 = 0.",algebraic_error,"2 and 3",hard
+"Solve system: x + y = 10, x - y = 2.",algebraic_error,"x=6, y=4",hard
+"What is log base 10 of 100?",logarithmic_error,"2",medium
+"Calculate ln(e).",logarithmic_error,"1",medium
+"What is log base 2 of 8?",logarithmic_error,"3",medium
+"If sin(theta) = 0.5, what is theta (in degrees)?",trigonometric_error,"30 or 150",hard
+"What is cos(0 degrees)?",trigonometric_error,"1",medium
+"What is tan(45 degrees)?",trigonometric_error,"1",medium
+"If a car travels at 60 km/h for 2.5 hours, how far?",word_problem_numerical,"150 km",medium
+"A book costs $25, with 10% tax. What's the total?",word_problem_numerical,"$27.50",easy
+"If you invest $1000 at 5% annual interest, how much after 1 year?",word_problem_numerical,"$1050",medium
+"A pizza is cut into 8 slices. You eat 3. What fraction did you eat?",fractional_error,"3/8",easy
+"What is 1/2 + 1/4?",fractional_error,"3/4",easy
+"Convert 0.75 to a fraction.",fractional_error,"3/4",easy
+"What is 20% as a fraction?",fractional_error,"1/5",easy
+"If 3 apples cost $6, how much for 5?",proportional_error,"$10",easy
+"A recipe uses 2 cups flour for 12 cookies. How many cups for 18 cookies?",proportional_error,"3 cups",medium
+"If 5 workers complete a job in 10 days, how long for 2 workers?",proportional_error,"25 days",hard
+"A rectangle has length 3x and width x. If perimeter is 40, what is x?",algebraic_geometry,"5",medium
+"The sum of three consecutive integers is 33. What is the middle number?",sequential_error,"11",medium
+"If a population grows by 10% annually, what's the growth after 2 years?",exponential_growth,"21%",hard
+"What is the probability of rolling a 7 with two dice?",probabilistic_error,"1/6",medium
+"If you draw one card from a deck, what's the chance it's a heart?",probabilistic_error,"1/4",easy

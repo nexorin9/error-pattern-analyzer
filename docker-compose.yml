@@ -1,0 +1,45 @@
+# Error Pattern Analyzer - Docker Compose Configuration
+# Supports both CPU and GPU configurations
+
+version: '3.8'
+
+services:
+  error-pattern-analyzer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: error-pattern-analyzer
+    ports:
+      - "5000:5000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - FLASK_ENV=production
+      - APP_HOST=0.0.0.0
+      - APP_PORT=5000
+      # Model configuration
+      - USE_LOCAL_MODEL=true
+      - MODEL_NAME=mistral-7b
+      - DEVICE=cpu
+      # OpenAI API key (optional)
+      # - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      # Data directory for trained models and error patterns
+      - type: bind
+        source: ./data
+        target: /app/data
+      # Logs directory
+      - type: bind
+        source: ./logs
+        target: /app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - error-pattern-network
+
+networks:
+  error-pattern-network:
+    driver: bridge

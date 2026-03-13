@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多生成结果对比 - Error Pattern Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .navbar h1 {
+            font-size: 1.5rem;
+        }
+
+        .navbar .status {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #e74c3c;
+        }
+
+        .status-dot.connected {
+            background-color: #27ae60;
+        }
+
+        /* 主布局 */
+        .main-container {
+            display: flex;
+            min-height: calc(100vh - 60px);
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            width: 300px;
+            background-color: #ecf0f1;
+            padding: 1.5rem;
+            border-right: 1px solid #bdc3c7;
+            height: calc(100vh - 60px);
+            position: sticky;
+            top: 60px;
+        }
+
+        .sidebar h2 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 0.5rem;
+        }
+
+        .nav-item {
+            display: block;
+            width: 100%;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            background-color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s;
+        }
+
+        .nav-item:hover {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .nav-item.active {
+            background-color: #3498db;
+            color: white;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        /* 表单容器 */
+        .comparison-form-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        /* 按钮 */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+
+        /* 对比结果容器 */
+        .comparison-result-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .result-item {
+            padding: 1rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .result-item.hallucination {
+            border-left: 4px solid #e74c3c;
+            background-color: #fef9f9;
+        }
+
+        .result-item.consistent {
+            border-left: 4px solid #27ae60;
+            background-color: #f8fff8;
+        }
+
+        .result-item.selected {
+            box-shadow: 0 0 0 2px #3498db;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .result-number {
+            font-weight: bold;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        .hallucination-badge {
+            background-color: #e74c3c;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .consistent-badge {
+            background-color: #27ae60;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .result-content {
+            font-family: 'Consolas', 'Monaco', monospace;
+            background-color: #f8f9fa;
+            padding: 1rem;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        .highlight-text {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        /* 最一致输出标记 */
+        .best-match-badge {
+            position: absolute;
+            top: -12px;
+            right: 0;
+            background-color: #f39c12;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        /* 加载动画 */
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            display: none;
+            margin-left: 0.5rem;
+        }
+
+        .btn.loading .loader,
+        .btn.loading .loading-text {
+            display: inline-block;
+        }
+
+        .btn.loading span:not(.loader):not(.loading-text) {
+            opacity: 0;
+        }
+
+        /* 统计信息 */
+        .stats-bar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background-color: #ecf0f1;
+            border-radius: 6px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid #bdc3c7;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <h1>多生成结果对比</h1>
+        <div class="status">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">离线</span>
+        </div>
+    </nav>
+
+    <!-- 主布局 -->
+    <div class="main-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <h2>导航菜单</h2>
+            <button class="nav-item" onclick="switchTab('extract')">提取错误模式</button>
+            <button class="nav-item" onclick="switchTab('train')">训练误导模型</button>
+            <button class="nav-item active" onclick="switchTab('compare')">多生成对比</button>
+
+            <div style="margin-top: 2rem;">
+                <h2>系统信息</h2>
+                <div style="font-size: 0.85rem; color: #7f8c8d;">
+                    <p><strong>版本:</strong> v1.0.0</p>
+                    <p><strong>模型:</strong> <span id="modelInfo">未加载</span></p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 输入表单 -->
+            <div class="comparison-form-container">
+                <h2>输入提示</h2>
+                <div class="form-group">
+                    <label for="comparePrompt">输入提示 (Prompt)</label>
+                    <textarea id="comparePrompt" class="form-control" placeholder="例如：请计算 235 × 47 = ?"></textarea>
+                </div>
+
+                <div style="display: flex; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="compareNGen">生成次数</label>
+                        <input type="number" id="compareNGen" class="form-control" value="5" min="2" max="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="compareMaxTokens">最大 tokens</label>
+                        <input type="number" id="compareMaxTokens" class="form-control" value="512" min="64" max="2048">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="generateComparison()">
+                    <span>生成对比</span>
+                    <div class="loader"></div>
+                    <span class="loading-text">处理中...</span>
+                </button>
+            </div>
+
+            <!-- 统计信息 -->
+            <div id="statsContainer" class="stats-bar" style="display: none;">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalResults">0</div>
+                    <div class="stat-label">总生成数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="hallucinationCount">0</div>
+                    <div class="stat-label">疑似幻觉</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="consistentCount">0</div>
+                    <div class="stat-label">最一致输出</div>
+                </div>
+            </div>
+
+            <!-- 对比结果 -->
+            <div id="comparisonResultContainer" class="comparison-result-container">
+                <h2>对比结果</h2>
+                <p style="color: #7f8c8d; margin-bottom: 1.5rem;">点击生成按钮查看同一 prompt 的多次生成结果。</p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 状态管理
+        let currentTaskId = null;
+        let comparisonResults = [];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            checkHealth();
+
+            // 定期检查健康状态
+            setInterval(checkHealth, 5000);
+        });
+
+        // 切换标签页
+        function switchTab(tabName) {
+            // 更新所有标签页
+            document.querySelectorAll('.tabs').forEach(tab => {
+                tab.style.display = 'none';
+            });
+
+            // 更新按钮状态
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.includes(tabName === 'extract' ? '提取' : tabName === 'train' ? '训练' : '对比')) {
+                    btn.classList.add('active');
+                }
+            });
+        }
+
+        // 检查服务健康状态
+        async function checkHealth() {
+            try {
+                const response = await fetch('/health');
+                if (response.ok) {
+                    document.getElementById('statusDot').classList.add('connected');
+                    document.getElementById('statusText').textContent = '运行中';
+                    document.getElementById('statusText').style.color = '#27ae60';
+                }
+            } catch (e) {
+                document.getElementById('statusDot').classList.remove('connected');
+                document.getElementById('statusText').textContent = '离线';
+                document.getElementById('statusText').style.style.color = '#e74c3c';
+            }
+        }
+
+        // 生成对比结果
+        async function generateComparison() {
+            const prompt = document.getElementById('comparePrompt').value.trim();
+            if (!prompt) {
+                alert('请输入提示内容');
+                return;
+            }
+
+            const nGen = parseInt(document.getElementById('compareNGen').value);
+            const maxTokens = parseInt(document.getElementById('compareMaxTokens').value);
+
+            // 显示加载状态
+            const btn = document.querySelector('.comparison-form-container .btn-primary');
+            btn.classList.add('loading');
+
+            try {
+                const response = await fetch('/api/extract-patterns', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        n_generations: nGen,
+                        max_tokens: maxTokens
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    comparisonResults = result.data.comparisons || [];
+                    displayComparisonResult(result.data);
+                } else {
+                    alert('生成失败: ' + result.error);
+                }
+            } catch (e) {
+                alert('请求失败: ' + e.message);
+            } finally {
+                btn.classList.remove('loading');
+            }
+        }
+
+        // 显示对比结果
+        function displayComparisonResult(data) {
+            const container = document.getElementById('comparisonResultContainer');
+
+            if (!data.comparisons || data.comparisons.length === 0) {
+                container.innerHTML = '<p>未生成结果</p>';
+                return;
+            }
+
+            let html = '<h2>对比结果</h2>';
+
+            // 显示统计信息
+            const hallucinationCount = data.comparisons.filter(c => c.is_hallucination).length;
+            const consistentCount = data.comparisons.filter(c => !c.is_hallucination).length;
+
+            document.getElementById('statsContainer').style.display = 'flex';
+            document.getElementById('totalResults').textContent = data.comparisons.length;
+            document.getElementById('hallucinationCount').textContent = hallucinationCount;
+            document.getElementById('consistentCount').textContent = consistentCount;
+
+            // 找出最一致的输出
+            let bestMatchIndex = -1;
+            let highestConsistency = -1;
+
+            if (data.consistency_score && data.comparisons.length > 0) {
+                // 根据一致性分数找出最佳匹配
+                const sortedIndices = data.comparisons
+                    .map((_, i) => i)
+                    .sort((a, b) => {
+                        const aConsistency = getComparisonConsistency(data.comparisons[a], data);
+                        const bConsistency = getComparisonConsistency(data.comparisons[b], data);
+                        return bConsistency - aConsistency;
+                    });
+
+                bestMatchIndex = sortedIndices[0];
+                highestConsistency = getComparisonConsistency(data.comparisons[bestMatchIndex], data);
+            }
+
+            // 显示每个生成结果
+            data.comparisons.forEach((comp, index) => {
+                const isHallucination = comp.is_hallucination;
+                const isBestMatch = (index === bestMatchIndex && bestMatchIndex !== -1);
+
+                html += `
+                    <div class="result-item ${isHallucination ? 'hallucination' : 'consistent'}" onclick="highlightResult(${index})">
+                        ${isBestMatch ? '<span class="best-match-badge">最一致输出</span>' : ''}
+                        <div class="result-header">
+                            <span class="result-number">生成 #${index + 1}</span>
+                            ${isHallucination
+                                ? '<span class="hallucination-badge">疑似幻觉</span>'
+                                : (isBestMatch
+                                    ? '<span class="consistent-badge">最一致输出</span>'
+                                    : '')}
+                        </div>
+                        <div class="result-content">${escapeHtml(comp.text)}</div>
+                    </div>
+                `;
+            });
+
+            // 添加一致性分数说明
+            if (data.consistency_score !== undefined) {
+                html += `
+                    <div style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #eee;">
+                        <strong>整体一致性:</strong> ${(data.consistency_score * 100).toFixed(2)}%
+                        ${data.hallucination_detected
+                            ? '<span style="color: #e74c3c; margin-left: 1rem;">[检测到幻觉]</span>'
+                            : '<span style="color: #27ae60; margin-left: 1rem;">[低幻觉风险]</span>'}
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        // 获取比较结果的一致性分数（模拟计算）
+        function getComparisonConsistency(comp, data) {
+            if (data.consistency_score !== undefined) {
+                return comp.similarity_scores ? Math.max(...comp.similarity_scores) : data.consistency_score;
+            }
+            return 0.5;
+        }
+
+        // 高亮结果
+        function highlightResult(index) {
+            // 移除所有高亮
+            document.querySelectorAll('.result-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+
+            // 添加高亮到选中项
+            const items = document.querySelectorAll('.result-item');
+            if (items[index]) {
+                items[index].classList.add('selected');
+            }
+        }
+
+        // HTML 转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
